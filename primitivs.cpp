@@ -48,13 +48,13 @@ public:
 };
 SpinLock g_spinlock;
 
-// 4. SpinWait (Busy Wait + Yield)
+// 4. SpinWait 
 class SpinWait {
     atomic_flag flag = ATOMIC_FLAG_INIT;
 public:
     void lock() {
         while (flag.test_and_set(memory_order_acquire)) {
-            this_thread::yield(); // Отдаем квант времени
+            this_thread::yield(); 
         }
     }
     void unlock() {
@@ -63,7 +63,7 @@ public:
 };
 SpinWait g_spinwait;
 
-// 5. Monitor (Mutex + CV)
+// 5. Monitor 
 class Monitor {
     mutex mtx;
     condition_variable cv;
@@ -91,15 +91,15 @@ barrier start_barrier(NUM_THREADS);
 // Базовая нагрузка для Mutex/Spin/Monitor
 template <typename LockType>
 void workerLockBased(LockType& lock) {
-    start_barrier.arrive_and_wait(); // Ждем старта
+    start_barrier.arrive_and_wait();
     for (int i = 0; i < OPS_PER_THREAD; ++i) {
         lock.lock();
-        shared_buffer += getRandomChar(); // Критическая секция
+        shared_buffer += getRandomChar(); 
         lock.unlock();
     }
 }
 
-// Специализация для Монитора (у него методы enter/exit)
+// Специализация для Монитора 
 void workerMonitor() {
     start_barrier.arrive_and_wait();
     for (int i = 0; i < OPS_PER_THREAD; ++i) {
@@ -109,7 +109,7 @@ void workerMonitor() {
     }
 }
 
-// Специализация для Семафора (acquire/release)
+// Специализация для Семафора 
 void workerSemaphore() {
     start_barrier.arrive_and_wait();
     for (int i = 0; i < OPS_PER_THREAD; ++i) {
@@ -120,9 +120,6 @@ void workerSemaphore() {
 }
 
 // Специализация для Barrier
-// ВАЖНО: Barrier не защищает от гонки данных при записи в одну ячейку.
-// Поэтому каждый поток пишет в СВОЙ уникальный слот (через atomic_idx),
-// но ждет остальных перед следующей итерацией.
 void workerBarrierTest() {
     start_barrier.arrive_and_wait();
     for (int i = 0; i < OPS_PER_THREAD; ++i) {
@@ -130,7 +127,7 @@ void workerBarrierTest() {
         int idx = atomic_idx.fetch_add(1, memory_order_relaxed);
         safe_buffer[idx] = getRandomChar(); 
         
-        // СИНХРОНИЗАЦИЯ: Никто не начнет следующий шаг, пока все не закончат текущий
+        // Cинхронизация
         sync_barrier.arrive_and_wait();
     }
 }
